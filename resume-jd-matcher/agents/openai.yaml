@@ -1,0 +1,4 @@
+interface:
+  display_name: "Resume JD Matcher"
+  short_description: "Audit resume fit against a target job description"
+  default_prompt: "Use $resume-jd-matcher to compare my resume with a target JD and generate a fit report with rewrite suggestions."
