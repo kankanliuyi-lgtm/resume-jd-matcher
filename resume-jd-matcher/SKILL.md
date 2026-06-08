@@ -1,6 +1,6 @@
 ---
 name: resume-jd-matcher
-description: Compare a resume against a target job description and produce practical fit reports, rewrite suggestions, and interview-risk questions. Use when a user asks to optimize a resume for a JD, check resume-job fit, identify missing keywords, improve resume bullets, prepare interview questions from resume claims, or audit an internship, campus recruiting, career-switching, or job-search resume. Support text and Markdown inputs in the MVP; do not fabricate experience, companies, metrics, awards, skills, or credentials.
+description: Compare a resume against a target job description and produce transparent fit scoring, a positioning-gap report, tailored rewrite suggestions, a fact-safe resume draft, and interview-risk questions. Use when a user asks to optimize a resume for a JD, check resume-job fit, identify missing keywords, improve resume bullets, prepare interview questions from resume claims, or audit an internship, campus recruiting, career-switching, or job-search resume. Supports TXT, Markdown, DOCX, and text-based PDF inputs; do not fabricate experience, companies, metrics, awards, skills, or credentials.
 ---
 
 # Resume JD Matcher
@@ -9,12 +9,13 @@ Audit first, then suggest. Treat the resume as factual source material and the J
 
 ## Workflow
 
-1. Ask for or locate two inputs: the resume text/Markdown and the target JD text/Markdown.
-2. If the user provides PDF/DOCX, extract text first using available document tooling, then keep the extracted text as the script input.
+1. Ask for or locate two inputs: the resume and target JD in TXT, Markdown, DOCX, or text-based PDF.
+2. Run the script directly. PDF input uses the optional `pypdf` package; scanned PDFs still require OCR.
 3. Run `scripts/resume_jd_matcher.py` to generate Markdown reports.
-4. Review the reports and summarize the top 3-5 changes the user should make first.
-5. When rewriting bullets, keep placeholders for unknown facts instead of inventing data.
-6. Remind the user to verify every claim before sending the resume.
+4. Review `positioning-report.md` before rewriting individual bullets.
+5. Summarize the top 3-5 changes the user should make first.
+6. When rewriting bullets, keep placeholders for unknown facts instead of inventing data.
+7. Remind the user to verify every claim before sending the resume.
 
 ## Command
 
@@ -40,7 +41,9 @@ Resolve script paths relative to this Skill folder when invoking from another wo
 ## Outputs
 
 - `jd-match-score.md`: overall fit score, covered keywords, missing JD keywords, and priority read.
-- `rewrite-suggestions.md`: weak bullets, rewrite templates, and missing evidence prompts.
+- `positioning-report.md`: current resume persona, target-job persona, and the evidence gap between them.
+- `rewrite-suggestions.md`: weak bullets, context-aware rewrite directions, and missing evidence prompts.
+- `optimized-resume-draft.md`: a target-JD resume draft with placeholders for facts that require user confirmation.
 - `interview-risk-questions.md`: likely interview follow-up questions and evidence checklist.
 
 ## Safety Rules
@@ -54,6 +57,6 @@ Resolve script paths relative to this Skill folder when invoking from another wo
 
 ## Scope
 
-The MVP handles text and Markdown. It uses a zero-dependency Python script with a small keyword bank and heuristic bullet analysis. It is best for early resume review, JD matching, rewrite direction, and interview preparation.
+The script handles TXT, Markdown, and DOCX with the Python standard library. Text-based PDF parsing is supported when `pypdf` is installed. It uses a small keyword bank and transparent heuristic scoring, so the score is a review signal rather than a hiring prediction.
 
-It does not render DOCX, parse PDF directly, design visual resumes, or verify the truth of resume claims.
+It does not OCR scanned PDFs, design visual resumes, preserve DOCX layout, verify the truth of claims, or guarantee ATS/interview outcomes.

@@ -17,10 +17,12 @@ English: A Codex Skill for comparing resumes against target job descriptions.
 - 对比简历和目标 JD。
 - 输出岗位匹配度评分。
 - 找出简历缺失的 JD 关键词。
+- 分析“当前简历人设”和“目标岗位人设”的差距。
 - 标记偏“负责/参与”的弱 bullet。
-- 给出不编造经历的改写模板。
+- 给出结合经历场景和 JD 关键词的改写方向。
+- 生成一版带真实性占位符的目标岗位简历草稿。
 - 生成面试追问风险清单。
-- 使用 Python 3 标准库运行，不依赖第三方包。
+- 直接读取 Markdown、TXT、DOCX；读取 PDF 时可选安装 `pypdf`。
 
 ## 安装到 Agent
 
@@ -74,19 +76,37 @@ python3 resume-jd-matcher/scripts/resume_jd_matcher.py \
 输出：
 
 - `jd-match-score.md`
+- `positioning-report.md`
 - `rewrite-suggestions.md`
+- `optimized-resume-draft.md`
 - `interview-risk-questions.md`
 
 ## 输入格式
 
-MVP 推荐使用纯文本或 Markdown：
+支持：
 
 ```text
 resume.md
 job-description.md
+resume.docx
+resume.pdf
 ```
 
-如果你的简历是 PDF 或 DOCX，先把内容提取成文本，再交给这个 Skill 分析。
+TXT、Markdown 和 DOCX 使用 Python 3 标准库即可。PDF 解析需要可选依赖：
+
+```bash
+python3 -m pip install pypdf
+```
+
+扫描版 PDF 没有文本层时仍需先 OCR。复杂双栏简历可能出现阅读顺序错乱，报告生成后应人工检查原文。
+
+## 五份报告分别解决什么
+
+- `jd-match-score.md`：透明展示能力关键词、JD 术语和结果证据三部分评分。
+- `positioning-report.md`：判断当前简历人设与目标岗位人设的差距。
+- `rewrite-suggestions.md`：找出弱 bullet，并给出更贴近岗位场景的改写方向。
+- `optimized-resume-draft.md`：生成一版不编造事实、带占位符的投递草稿。
+- `interview-risk-questions.md`：根据简历证据与岗位缺口生成追问清单。
 
 ## 重要边界
 
@@ -102,6 +122,7 @@ job-description.md
 - 承诺拿到面试或 offer。
 
 所有改写建议都应该由求职者确认真实性。
+匹配度评分是启发式诊断信号，不是招聘方评分，也不是机器学习模型预测。
 
 ## 适合谁
 
