@@ -32,12 +32,33 @@ DEFAULT_KEYWORDS = {
         "0到1", "0 到 1", "1到n", "1 到 n", "冷启动", "拉新", "促活", "变现",
         "用户价值", "用户感受", "口碑传播", "快速迭代", "产品增长", "增长策略",
         "运营策略", "私域", "社群", "裂变", "生命周期", "获客成本", "pc", "mobile",
-        "开发团队", "跨团队", "工具类产品",
+        "app", "gmv", "c端", "b端", "推荐", "召回", "沉默召回", "补贴", "奖励", "奖励机制",
+        "人群洞察", "人群运营", "用户分层", "标签", "渠道拉新", "钱效", "roi",
+        "开发团队", "跨团队", "工具类产品", "产品工具", "项目落地", "ownership",
     ],
     "soft_skills": [
         "沟通", "协作", "跨部门", "项目管理", "owner", "lead", "stakeholder",
         "presentation", "写作", "复盘",
     ],
+}
+
+KEYWORD_ALIASES = {
+    "协作": ["共同推进", "配合", "协助", "项目负责人", "组织内部分享"],
+    "跨部门": ["共同推进", "配合", "协助", "项目负责人", "推动"],
+    "人群洞察": ["用户调研", "用户分层", "用户标签", "标签体系", "用户需求", "洞悉市场需求"],
+    "人群运营": ["用户分层", "用户标签", "标签体系", "精细化运营", "私域运营"],
+    "产品工具": ["自研平台", "私域工具", "小程序", "工具研发", "工具建设", "任务体系", "素材库", "话术库"],
+    "项目落地": ["上线", "落地", "推进", "达成", "完成"],
+    "渠道拉新": ["流量增长", "拉新", "引流", "新增用户"],
+    "推荐": ["裂变", "老带新", "分享拉新", "推荐率"],
+    "召回": ["回流", "二次激活", "唤醒", "激活"],
+    "沉默召回": ["回流", "二次激活", "唤醒", "激活"],
+    "奖励机制": ["阶梯式奖励", "激励政策", "奖励"],
+    "钱效": ["获客成本", "成本", "投资", "roi", "ROI"],
+    "ownership": ["owner", "项目负责人", "主导", "负责", "对结果负责"],
+    "app": ["APP", "应用", "小程序"],
+    "c端": ["C端", "客户端", "消费者端"],
+    "b端": ["B端", "商户"],
 }
 
 WEAK_VERBS = [
@@ -56,21 +77,56 @@ def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def clean_extracted_text(text: str) -> str:
+    replacements = {
+        "A P P": "APP",
+        "G M V": "GMV",
+        "I P": "IP",
+        "P 0": "P0",
+        "t o p": "top",
+        "q q": "qq",
+        "s o p": "SOP",
+        "s k u": "SKU",
+    }
+    for old, new in replacements.items():
+        text = re.sub(old, new, text, flags=re.I)
+    text = re.sub(r"(?<=\d)\s+(?=\d)", "", text)
+    text = re.sub(r"(?<=\d)\s+(?=[%wW万千])", "", text)
+    text = re.sub(r"(?<=[A-Za-z])\s+(?=[A-Za-z])", "", text)
+    return text
+
+
 def normalize(text: str) -> str:
-    return re.sub(r"\s+", " ", text.lower())
+    return re.sub(r"\s+", " ", clean_extracted_text(text).lower())
 
 
 def split_lines(text: str) -> list[str]:
     lines = []
+    buffer = ""
     for raw in text.splitlines():
         line = raw.strip(" \t-•·")
         if len(line) >= 4:
-            lines.append(line)
+            if buffer:
+                line = buffer + line
+                buffer = ""
+            if line.endswith(("，", "、", "/", "-", "及", "和", "对", "等", "访", "微", "私", "节", "跟进")):
+                buffer = line
+                continue
+            lines.append(clean_extracted_text(line))
+    if buffer:
+        lines.append(clean_extracted_text(buffer))
+    merged = []
+    for line in lines:
+        if merged and len(line) < 18 and not re.match(r"^[#➤⚫•]|\d{4}", line):
+            merged[-1] = clean_extracted_text(merged[-1] + line)
+        else:
+            merged.append(line)
+    return merged
     return lines
 
 
 def is_resume_content_line(line: str) -> bool:
-    if re.search(r"(个人信息|personal info|education|工作经历|word|技能证书|姓名|电话|邮箱|住址|出生年月|身高|学历|毕业院校)", line, re.I):
+    if re.search(r"(个人信息|personal info|education|教育经历|工作经历|word|技能证书|证书|主修课程|姓名|电话|邮箱|住址|出生年月|身高|学历|毕业院校|大学英语|普通话)", line, re.I):
         return False
     if re.match(r"^\d{4}[年./-].{0,18}\d{4}.*(公司|大学|学院|科技|信息|电器|理想|学而思|vipkid)", line, re.I):
         return False
@@ -90,7 +146,8 @@ def extract_keywords(text: str, keyword_bank: dict[str, list[str]]) -> dict[str,
                 pattern = rf"(?<![a-z0-9]){escaped}(?![a-z0-9])"
             else:
                 pattern = escaped
-            if re.search(pattern, haystack):
+            alias_hit = any(normalize(alias) in haystack for alias in KEYWORD_ALIASES.get(keyword.lower(), []))
+            if re.search(pattern, haystack) or alias_hit:
                 hits.append(keyword)
         found[category] = sorted(set(hits))
     return found
@@ -107,6 +164,7 @@ def important_jd_terms(jd: str, resume: str, limit: int = 30) -> list[str]:
         "the", "and", "with", "for", "you", "our", "are", "will", "工作", "岗位", "能力",
         "经验", "相关", "负责", "优先", "以上", "进行", "具备", "熟悉", "良好", "test",
         "岗位职责", "任职要求", "经验优先", "具备良好的沟通协作能力", "和增长活动效果评估",
+        "招聘岗位", "职位", "标签", "本科及以上学历",
     }
     counter = Counter(
         word for word in words
@@ -124,7 +182,7 @@ def score_match(resume_hits: set[str], jd_hits: set[str], resume: str, jd: str) 
     term_score = max(0, 100 - len(jd_terms) * 7)
     quantified_lines = len(re.findall(r"(\d+%|\d+\.\d+%|\d+[万千kK]?|TOP\s*\d+)", resume))
     evidence_score = min(100, quantified_lines * 12)
-    total = round(keyword_score * 0.55 + term_score * 0.30 + evidence_score * 0.15)
+    total = round(keyword_score * 0.60 + term_score * 0.20 + evidence_score * 0.20)
     return {
         "total": total,
         "keyword_score": keyword_score,
@@ -142,7 +200,7 @@ def weak_bullets(resume: str) -> list[dict]:
         weak = next((verb for verb in WEAK_VERBS if verb in line), None)
         has_number = bool(re.search(r"\d", line))
         has_action = any(verb in line for verb in ACTION_VERBS)
-        has_result = bool(re.search(r"(提升|降低|增长|节省|实现|达成|转化率|留存率|活跃|成本|效率|获客|线索|用户)", line))
+        has_result = bool(re.search(r"(提升|降低|增长|节省|实现|达成|完成|转化率|留存率|活跃|成本|效率|获客|线索|用户|gmv|访客|点击|复购|续费|产出)", line, re.I))
         if weak and not (has_number and has_result):
             issues.append({
                 "line": line,
