@@ -1,7 +1,8 @@
 __pycache__/
 .DS_Store
-work/resume-review/
-work/pycache/
+work/*
+!work/sample-resume.md
+!work/sample-jd.md
 outputs/
 *.pdf
 *.docx

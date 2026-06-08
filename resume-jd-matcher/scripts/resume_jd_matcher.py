@@ -29,6 +29,10 @@ DEFAULT_KEYWORDS = {
     "product_ops": [
         "增长", "用户增长", "转化率", "留存", "活跃", "商业化", "需求分析", "竞品分析",
         "数据分析", "用户调研", "项目管理", "产品设计", "运营", "投放", "渠道",
+        "0到1", "0 到 1", "1到n", "1 到 n", "冷启动", "拉新", "促活", "变现",
+        "用户价值", "用户感受", "口碑传播", "快速迭代", "产品增长", "增长策略",
+        "运营策略", "私域", "社群", "裂变", "生命周期", "获客成本", "pc", "mobile",
+        "开发团队", "跨团队", "工具类产品",
     ],
     "soft_skills": [
         "沟通", "协作", "跨部门", "项目管理", "owner", "lead", "stakeholder",
@@ -63,6 +67,16 @@ def split_lines(text: str) -> list[str]:
         if len(line) >= 4:
             lines.append(line)
     return lines
+
+
+def is_resume_content_line(line: str) -> bool:
+    if re.search(r"(个人信息|personal info|education|工作经历|word|技能证书|姓名|电话|邮箱|住址|出生年月|身高|学历|毕业院校)", line, re.I):
+        return False
+    if re.match(r"^\d{4}[年./-].{0,18}\d{4}.*(公司|大学|学院|科技|信息|电器|理想|学而思|vipkid)", line, re.I):
+        return False
+    if len(line) < 12:
+        return False
+    return True
 
 
 def extract_keywords(text: str, keyword_bank: dict[str, list[str]]) -> dict[str, list[str]]:
@@ -123,13 +137,22 @@ def score_match(resume_hits: set[str], jd_hits: set[str], resume: str, jd: str) 
 def weak_bullets(resume: str) -> list[dict]:
     issues = []
     for line in split_lines(resume):
+        if not is_resume_content_line(line):
+            continue
         weak = next((verb for verb in WEAK_VERBS if verb in line), None)
         has_number = bool(re.search(r"\d", line))
         has_action = any(verb in line for verb in ACTION_VERBS)
-        if weak or (len(line) > 18 and not has_number and not has_action):
+        has_result = bool(re.search(r"(提升|降低|增长|节省|实现|达成|转化率|留存率|活跃|成本|效率|获客|线索|用户)", line))
+        if weak and not (has_number and has_result):
             issues.append({
                 "line": line,
-                "reason": "表达偏职责/参与，缺少动作和结果" if weak else "缺少明确动作、方法或结果证据",
+                "reason": "表达偏职责/参与，缺少动作和结果",
+                "needs": "补充使用的方法、你的具体贡献、结果数据或业务影响",
+            })
+        elif len(line) > 18 and not has_number and not has_action and not has_result:
+            issues.append({
+                "line": line,
+                "reason": "缺少明确动作、方法或结果证据",
                 "needs": "补充使用的方法、你的具体贡献、结果数据或业务影响",
             })
     return issues[:12]
