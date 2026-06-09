@@ -4,6 +4,8 @@
 
 English: A Codex Skill for comparing resumes against target job descriptions.
 
+![Resume JD Matcher：五份求职诊断报告](assets/resume-jd-matcher-cover.png)
+
 它不是“AI 帮你乱写简历”，而是帮你看清楚：
 
 - 简历和目标岗位到底匹不匹配
